@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Công Cụ Tính Lương Giáo Viên - Trường Tiểu học An Nhơn Đông</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Be Vietnam Pro & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Be Vietnam Pro"', 'Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #f1f5f9;
+      font-family: 'Be Vietnam Pro', 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Tùy chỉnh thanh trượt (Range Slider) hiện đại */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      border-radius: 9999px;
+      background: #e2e8f0;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #2563eb;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.4);
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      background: #1d4ed8;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #2563eb;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.4);
+      cursor: pointer;
+    }
+
+    /* Chế độ in / Lưu PDF gọn đẹp */
+    @media print {
+      body {
+        background-color: #ffffff !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-shadow-none {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .print-break-avoid {
+        break-inside: avoid;
+      }
+      .summary-card-print {
+        background: #0f172a !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .chart-bar-print {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Toast thông báo (thay thế alert) -->
+  <div id="toast" class="fixed top-5 right-5 z-50 hidden items-center gap-2 bg-slate-900 text-white text-sm font-medium px-4 py-3 rounded-xl shadow-lg transition-all duration-300 no-print">
+    <svg class="w-5 h-5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+    </svg>
+    <span id="toastMessage">Đã cập nhật!</span>
+  </div>
+
+  <!-- PHẦN ĐẦU TRANG (HEADER) -->
+  <header class="bg-white border-b border-slate-200/80 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
+          <!-- Khu vực Logo có thể bấm để tải ảnh lên -->
+          <div class="relative group cursor-pointer shrink-0" id="logoContainer" title="Bấm để tải ảnh logo trường lên">
+            <input type="file" id="logoUpload" accept="image/*" class="hidden" />
+
+            <!-- Ảnh Logo cục bộ (ưu tiên nếu có file LOGO Xóa nền.jpg) -->
+            <img
+              id="schoolLogo"
+              src="LOGO Xóa nền.jpg"
+              alt="Logo Trường Tiểu học An Nhơn Đông"
+              class="w-20 h-20 sm:w-24 sm:h-24 rounded-full object-contain bg-white border-2 border-amber-300 shadow-md p-0.5 transition-transform duration-200 group-hover:scale-105"
+              onerror="handleLogoError()"
+            />
+
+            <!-- SVG Fallback: Huy hiệu tròn Trường Tiểu học An Nhơn Đông (nền xanh dương - viền vàng gold) -->
+            <div id="fallbackSvgLogo" class="hidden w-20 h-20 sm:w-24 sm:h-24 rounded-full shadow-md transition-transform duration-200 group-hover:scale-105">
+              <svg viewBox="0 0 220 220" xmlns="http://www.w3.org/2000/svg" class="w-full h-full">
+                <defs>
+                  <linearGradient id="goldRim" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#fde047" />
+                    <stop offset="50%" stop-color="#eab308" />
+                    <stop offset="100%" stop-color="#ca8a04" />
+                  </linearGradient>
+                  <linearGradient id="blueBg" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#1e40af" />
+                    <stop offset="100%" stop-color="#172554" />
+                  </linearGradient>
+                  <linearGradient id="torchFlame" x1="0%" y1="100%" x2="0%" y2="0%">
+                    <stop offset="0%" stop-color="#facc15" />
+                    <stop offset="55%" stop-color="#f97316" />
+                    <stop offset="100%" stop-color="#dc2626" />
+                  </linearGradient>
+                  <path id="topSchoolArc" d="M 30,112 A 80,80 0 1,1 190,112" />
+                  <path id="bottomSchoolArc" d="M 32,118 A 78,78 0 0,0 188,118" />
+                </defs>
+
+                <!-- Viền vàng gold ngoài cùng -->
+                <circle cx="110" cy="110" r="106" fill="url(#goldRim)" />
+                <!-- Nền xanh dương đậm -->
+                <circle cx="110" cy="110" r="100" fill="url(#blueBg)" />
+                <!-- Vòng chỉ vàng bên trong -->
+                <circle cx="110" cy="110" r="68" fill="#ffffff" stroke="url(#goldRim)" stroke-width="3" />
+
+                <!-- Chữ cong phía trên -->
+                <text fill="#fef08a" font-size="11.8" font-weight="800" letter-spacing="0.9">
+                  <textPath href="#topSchoolArc" startOffset="50%" text-anchor="middle">TRƯỜNG TIỂU HỌC AN NHƠN ĐÔNG</textPath>
+                </text>
+
+                <!-- Chữ cong phía dưới -->
+                <text fill="#ffffff" font-size="10" font-weight="700" letter-spacing="1.2">
+                  <textPath href="#bottomSchoolArc" startOffset="50%" text-anchor="middle">TRÍ TUỆ • SÁNG TẠO • YÊU THƯƠNG</textPath>
+                </text>
+
+                <!-- Ngôi sao vàng hai bên -->
+                <polygon points="22,110 24.5,115 30,115.5 25.8,119 27,124.5 22,121.5 17,124.5 18.2,119 14,115.5 19.5,115" fill="#fde047" transform="translate(2,-6) scale(0.85)" />
+                <polygon points="22,110 24.5,115 30,115.5 25.8,119 27,124.5 22,121.5 17,124.5 18.2,119 14,115.5 19.5,115" fill="#fde047" transform="translate(178,-6) scale(0.85)" />
+
+                <!-- Ngôi sao nhỏ trên đỉnh tâm -->
+                <polygon points="110,48 112.2,53 117.5,53.5 113.5,57 114.7,62 110,59.2 105.3,62 106.5,57 102.5,53.5 107.8,53" fill="#eab308" />
+
+                <!-- Ngọn đuốc / Ngòi bút tri thức ở giữa -->
+                <path d="M 110,63 C 122,76 127,89 118,101 C 114,105 106,105 102,101 C 93,89 98,76 110,63 Z" fill="url(#torchFlame)" />
+                <path d="M 110,75 C 115,83 117,91 113,98 C 111,100 109,100 107,98 C 103,91 105,83 110,75 Z" fill="#fef08a" />
+                <!-- Thân ngòi bút -->
+                <rect x="102" y="102" width="16" height="5" rx="2" fill="#1d4ed8" />
+                <polygon points="104,107 116,107 113,133 107,133" fill="#2563eb" />
+                <circle cx="110" cy="119" r="2.2" fill="#ffffff" />
+
+                <!-- Quyển sách mở rộng -->
+                <path d="M 68,136 Q 89,124 110,134 Q 131,124 152,136 L 147,151 Q 129,140 110,149 Q 91,140 73,151 Z" fill="#1d4ed8" />
+                <path d="M 73,134 Q 91,125 110,133 Q 129,125 147,134" fill="none" stroke="#93c5fd" stroke-width="2.2" />
+                <line x1="110" y1="133" x2="110" y2="149" stroke="#fde047" stroke-width="2" />
+              </svg>
+            </div>
+
+            <!-- Nhãn nhỏ khi hover -->
+            <div class="no-print absolute -bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap bg-slate-900/85 text-white text-[10px] font-medium px-2 py-0.5 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none shadow">
+              Bấm đổi logo
+            </div>
+          </div>
+
+          <!-- Tiêu đề chính & Phụ đề -->
+          <div>
+            <span class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full mb-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span>
+              Công cụ ước tính thu nhập trực tuyến
+            </span>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+              CÔNG CỤ TÍNH LƯƠNG GIÁO VIÊN
+            </h1>
+            <p class="text-sm sm:text-base font-bold text-blue-800 mt-0.5">
+              Trường Tiểu học An Nhơn Đông
+            </p>
+          </div>
+        </div>
+
+        <!-- Nút quản lý Logo trường -->
+        <div class="no-print flex flex-wrap items-center justify-center gap-2">
+          <button
+            type="button"
+            onclick="document.getElementById('logoUpload').click()"
+            class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-blue-700 bg-slate-100 hover:bg-blue-50 border border-slate-200 hover:border-blue-200 px-3 py-2 rounded-xl transition-colors"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            Đổi Logo trường
+          </button>
+          <button
+            type="button"
+            id="btnResetLogo"
+            onclick="resetDefaultLogo()"
+            class="hidden inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 hover:text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-3 py-2 rounded-xl transition-colors"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            Khôi phục logo mặc định
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- NỘI DUNG CHÍNH 2 CỘT -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- CỘT BÊN TRÁI: THÔNG SỐ ĐẦU VÀO -->
+      <section class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 space-y-6 print-shadow-none">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+          <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+            <span class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+              </svg>
+            </span>
+            Thông số đầu vào
+          </h2>
+          <span id="badgeCoeff" class="text-xs font-bold text-blue-700 bg-blue-50 border border-blue-100 px-3 py-1 rounded-full">
+            Bậc 1 — HS 2.34
+          </span>
+        </div>
+
+        <!-- 1. Mức lương cơ sở -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">
+            Mức lương cơ sở
+          </label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Mức 1: 2.340.000 -->
+            <button
+              type="button"
+              id="btnBase2340"
+              onclick="selectBaseSalary(2340000)"
+              class="base-card text-left p-4 rounded-xl border-2 border-blue-600 bg-blue-50/60 transition-all"
+            >
+              <div class="flex items-center justify-between">
+                <span class="text-lg font-extrabold text-blue-700">2.340.000 đ</span>
+                <span class="w-4 h-4 rounded-full border-2 border-blue-600 flex items-center justify-center">
+                  <span class="w-2 h-2 rounded-full bg-blue-600"></span>
+                </span>
+              </div>
+              <p class="text-xs font-medium text-slate-500 mt-1">Lương cơ sở trước 1/7</p>
+            </button>
+
+            <!-- Mức 2: 2.530.000 -->
+            <button
+              type="button"
+              id="btnBase2530"
+              onclick="selectBaseSalary(2530000)"
+              class="base-card text-left p-4 rounded-xl border-2 border-slate-200 bg-slate-50/50 hover:border-slate-300 transition-all"
+            >
+              <div class="flex items-center justify-between">
+                <span class="text-lg font-extrabold text-slate-900">2.530.000 đ</span>
+                <span class="w-4 h-4 rounded-full border-2 border-slate-300 flex items-center justify-center">
+                  <span class="w-2 h-2 rounded-full bg-blue-600 opacity-0"></span>
+                </span>
+              </div>
+              <p class="text-xs font-medium text-slate-500 mt-1">Lương cơ sở sau 1/7</p>
+            </button>
+          </div>
+
+          <!-- Ô nhập mức lương cơ sở tùy chỉnh -->
+          <div class="mt-2.5 flex items-center gap-2 no-print">
+            <label for="customBaseSalary" class="text-xs font-semibold text-slate-500 whitespace-nowrap">
+              Hoặc nhập mức tùy chỉnh (đ):
+            </label>
+            <input
+              type="number"
+              id="customBaseSalary"
+              value="2340000"
+              step="10000"
+              min="0"
+              oninput="onCustomBaseInput(this.value)"
+              class="w-full sm:w-44 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-800 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-200 outline-none transition"
+            />
+          </div>
+        </div>
+
+        <!-- 2. Cấp học (4 nút trực quan) -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+            Cấp học
+          </label>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="levelGroup">
+            <button type="button" data-level="mamnon" onclick="selectLevel('mamnon')" class="level-btn py-2.5 px-3 text-xs sm:text-sm font-bold rounded-xl border border-slate-200 bg-slate-50 text-slate-600 hover:border-blue-300 transition-all">
+              Mầm non
+            </button>
+            <button type="button" data-level="tieuhoc" onclick="selectLevel('tieuhoc')" class="level-btn py-2.5 px-3 text-xs sm:text-sm font-bold rounded-xl border-2 border-blue-600 bg-blue-600 text-white shadow-sm transition-all">
+              Tiểu học
+            </button>
+            <button type="button" data-level="thcs" onclick="selectLevel('thcs')" class="level-btn py-2.5 px-3 text-xs sm:text-sm font-bold rounded-xl border border-slate-200 bg-slate-50 text-slate-600 hover:border-blue-300 transition-all">
+              THCS
+            </button>
+            <button type="button" data-level="thpt" onclick="selectLevel('thpt')" class="level-btn py-2.5 px-3 text-xs sm:text-sm font-bold rounded-xl border border-slate-200 bg-slate-50 text-slate-600 hover:border-blue-300 transition-all">
+              THPT
+            </button>
+          </div>
+        </div>
+
+        <!-- 3. Hạng chức danh & Bậc lương -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- Hạng chức danh nghề nghiệp -->
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+              Hạng chức danh nghề nghiệp
+            </label>
+            <div class="grid grid-cols-3 bg-slate-100 p-1 rounded-xl gap-1" id="rankGroup">
+              <button type="button" data-rank="III" onclick="selectRank('III')" class="rank-btn py-2 text-xs sm:text-sm font-bold rounded-lg transition-all bg-white text-blue-700 shadow-sm">
+                Hạng III
+              </button>
+              <button type="button" data-rank="II" onclick="selectRank('II')" class="rank-btn py-2 text-xs sm:text-sm font-bold rounded-lg transition-all text-slate-600 hover:text-slate-900">
+                Hạng II
+              </button>
+              <button type="button" data-rank="I" onclick="selectRank('I')" class="rank-btn py-2 text-xs sm:text-sm font-bold rounded-lg transition-all text-slate-600 hover:text-slate-900">
+                Hạng I
+              </button>
+            </div>
+          </div>
+
+          <!-- Bậc lương -->
+          <div>
+            <label for="salaryStep" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+              Bậc lương & Hệ số
+            </label>
+            <select
+              id="salaryStep"
+              onchange="calculateSalary()"
+              class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-800 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-200 outline-none transition"
+            ></select>
+          </div>
+        </div>
+
+        <!-- 4. Thâm niên (%) — Thanh trượt + Ô nhập số (0% - 45%) -->
+        <div class="bg-slate-50/80 rounded-xl p-4 border border-slate-100">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <label for="senioritySlider" class="text-xs font-bold uppercase tracking-wider text-slate-600">
+              Phụ cấp thâm niên (%)
+            </label>
+            <div class="flex items-center gap-1.5">
+              <input
+                type="number"
+                id="seniorityInput"
+                min="0"
+                max="45"
+                step="1"
+                value="1"
+                oninput="updateSeniority(this.value)"
+                class="w-16 text-center rounded-lg border border-blue-200 bg-white px-2 py-1 text-sm font-extrabold text-blue-700 focus:border-blue-500 outline-none"
+              />
+              <span class="text-sm font-bold text-slate-500">%</span>
+            </div>
+          </div>
+          <input
+            type="range"
+            id="senioritySlider"
+            min="0"
+            max="45"
+            step="1"
+            value="1"
+            oninput="updateSeniority(this.value)"
+            class="w-full"
+          />
+          <div class="flex justify-between text-[11px] font-medium text-slate-400 mt-1.5">
+            <span>0%</span>
+            <span>10%</span>
+            <span>20%</span>
+            <span>30%</span>
+            <span>45%</span>
+          </div>
+        </div>
+
+        <!-- 5. Phụ cấp ưu đãi (%) — CẬP NHẬT MỨC GỢI Ý MỚI -->
+        <div class="bg-blue-50/40 rounded-xl p-4 border border-blue-100">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <label for="preferentialInput" class="text-xs font-bold uppercase tracking-wider text-slate-700">
+              Phụ cấp ưu đãi nghề (%)
+            </label>
+            <div class="flex items-center gap-1.5">
+              <input
+                type="number"
+                id="preferentialInput"
+                min="0"
+                max="100"
+                step="1"
+                value="45"
+                oninput="updatePreferential(this.value)"
+                class="w-16 text-center rounded-lg border border-blue-300 bg-white px-2 py-1 text-sm font-extrabold text-blue-700 focus:border-blue-500 outline-none"
+              />
+              <span class="text-sm font-bold text-slate-500">%</span>
+            </div>
+          </div>
+
+          <!-- Dòng gợi ý nổi bật theo yêu cầu -->
+          <div class="flex items-start gap-2 bg-amber-50 border border-amber-200/90 text-amber-900 rounded-lg px-3 py-2 text-xs font-semibold mb-3">
+            <svg class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>Gợi ý mức phụ cấp ưu đãi: <strong>Tiểu học, Mầm non: 45%</strong> | <strong>THCS, THPT: 40%</strong></span>
+          </div>
+
+          <!-- Nút chọn nhanh -->
+          <div class="flex flex-wrap gap-2 no-print" id="prefQuickBtns">
+            <button type="button" onclick="updatePreferential(30)" data-val="30" class="pref-btn px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-blue-400 hover:text-blue-600 transition">30%</button>
+            <button type="button" onclick="updatePreferential(35)" data-val="35" class="pref-btn px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-blue-400 hover:text-blue-600 transition">35%</button>
+            <button type="button" onclick="updatePreferential(40)" data-val="40" class="pref-btn px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-blue-400 hover:text-blue-600 transition">40%</button>
+            <button type="button" onclick="updatePreferential(45)" data-val="45" class="pref-btn px-3 py-1.5 text-xs font-bold rounded-lg border border-blue-600 bg-blue-600 text-white shadow-sm transition">45%</button>
+            <button type="button" onclick="updatePreferential(50)" data-val="50" class="pref-btn px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-blue-400 hover:text-blue-600 transition">50%</button>
+            <button type="button" onclick="updatePreferential(70)" data-val="70" class="pref-btn px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-blue-400 hover:text-blue-600 transition">70%</button>
+          </div>
+        </div>
+
+        <!-- 6. Các thông số bổ sung -->
+        <div class="space-y-4">
+          <!-- Hệ số chức vụ + Gợi ý nhanh -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="positionCoeff" class="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                Hệ số chức vụ
+              </label>
+              <span class="text-[11px] font-medium text-slate-400">Chọn nhanh hoặc nhập số</span>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input
+                type="number"
+                id="positionCoeff"
+                value="0"
+                step="0.05"
+                min="0"
+                oninput="onPositionInput()"
+                class="w-full sm:w-28 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm font-bold text-slate-800 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-200 outline-none transition"
+              />
+              <div class="flex flex-wrap gap-1.5 items-center no-print" id="posQuickBtns">
+                <button type="button" onclick="setPositionCoeff(0)" data-pos="0" class="pos-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-blue-600 bg-blue-50 text-blue-700 transition">Không (0)</button>
+                <button type="button" onclick="setPositionCoeff(0.15)" data-pos="0.15" class="pos-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-blue-400 transition">Tổ phó (0.15)</button>
+                <button type="button" onclick="setPositionCoeff(0.25)" data-pos="0.25" class="pos-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-blue-400 transition">Tổ trưởng (0.25)</button>
+                <button type="button" onclick="setPositionCoeff(0.35)" data-pos="0.35" class="pos-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-blue-400 transition">PHT (0.35)</button>
+                <button type="button" onclick="setPositionCoeff(0.5)" data-pos="0.5" class="pos-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-blue-400 transition">HT (0.50)</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3 ô nhập liệu: Thêm/bán trú, Hệ số đặc thù, Người phụ thuộc -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label for="extraIncome" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                Thêm / bán trú (triệu)
+              </label>
+              <input
+                type="number"
+                id="extraIncome"
+                value="0"
+                step="0.1"
+                min="0"
+                oninput="calculateSalary()"
+                class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-bold text-slate-800 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-200 outline-none transition"
+              />
+            </div>
+
+            <div>
+              <label for="specialFactor" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                Hệ số đặc thù
+              </label>
+              <select
+                id="specialFactor"
+                onchange="calculateSalary()"
+                class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-bold text-slate-800 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-200 outline-none transition"
+              >
+                <option value="0" selected>Không (0)</option>
+                <option value="0.15">+15% (HS 1.15)</option>
+                <option value="0.20">+20% (HS 1.20)</option>
+                <option value="0.25">+25% (HS 1.25)</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="dependents" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                Người phụ thuộc
+              </label>
+              <input
+                type="number"
+                id="dependents"
+                value="0"
+                step="1"
+                min="0"
+                oninput="calculateSalary()"
+                class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-bold text-slate-800 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-200 outline-none transition"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CỘT BÊN PHẢI: KẾT QUẢ TÍNH TOÁN & BẢNG KÊ CHI TIẾT -->
+      <aside class="lg:col-span-5 space-y-5">
+        <!-- Thẻ tổng quan nổi bật -->
+        <div class="summary-card-print bg-gradient-to-br from-slate-900 via-blue-950 to-emerald-950 rounded-2xl p-6 text-white shadow-lg print-break-avoid">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wider text-emerald-300">
+                Lương thực lĩnh (NET)
+              </p>
+              <div id="netTotalTopDisplay" class="text-3xl sm:text-4xl font-extrabold tracking-tight mt-1 text-white">
+                7.413.689 đ
+              </div>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+              </svg>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-4 border-t border-white/15 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+              <p class="text-xs font-semibold text-slate-300 uppercase tracking-wider">
+                Tổng thu nhập gộp (GROSS)
+              </p>
+              <div id="grossTotalDisplay" class="text-xl font-extrabold text-amber-300 mt-0.5">
+                7.994.376 đ
+              </div>
+            </div>
+
+            <!-- Nút tiện ích -->
+            <div class="flex items-center gap-2 no-print">
+              <button
+                type="button"
+                onclick="resetDefaults()"
+                class="px-3 py-2 text-xs font-semibold rounded-xl bg-white/10 hover:bg-white/20 text-white transition"
+              >
+                Đặt lại mặc định
+              </button>
+              <button
+                type="button"
+                onclick="window.print()"
+                class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-900 transition shadow-sm"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                </svg>
+                In / Lưu PDF
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Thanh biểu đồ tỷ lệ trực quan -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5 print-shadow-none print-break-avoid">
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Cơ cấu thu nhập & khấu trừ</span>
+            <span id="ratioSummaryText" class="text-xs font-bold text-slate-600">100%</span>
+          </div>
+          <div class="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden flex chart-bar-print">
+            <div id="barBase" class="bg-blue-600 h-full transition-all duration-300" style="width: 64%"></div>
+            <div id="barAllowance" class="bg-emerald-500 h-full transition-all duration-300" style="width: 29%"></div>
+            <div id="barDeduction" class="bg-rose-500 h-full transition-all duration-300" style="width: 7%"></div>
+          </div>
+          <div class="grid grid-cols-3 gap-2 mt-3 text-xs">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-blue-600 shrink-0"></span>
+              <span class="text-slate-600 truncate">Lương gốc <strong id="pctBase" class="text-slate-900">64%</strong></span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
+              <span class="text-slate-600 truncate">Phụ cấp <strong id="pctAllowance" class="text-slate-900">29%</strong></span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0"></span>
+              <span class="text-slate-600 truncate">Khấu trừ <strong id="pctDeduction" class="text-slate-900">7%</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Thẻ Bảng kê chi tiết -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 print-shadow-none print-break-avoid">
+          <h3 class="text-base font-extrabold text-slate-900 uppercase tracking-wide border-b border-slate-100 pb-3 mb-4">
+            Bảng kê chi tiết
+          </h3>
+
+          <!-- Nhóm 1: Các khoản thu nhập -->
+          <div class="space-y-3">
+            <div class="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-emerald-700">
+              <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-[11px]">1</span>
+              Các khoản thu nhập
+            </div>
+
+            <div class="space-y-2.5 text-sm">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-slate-600" id="labelBasePay">Lương gốc (Lương cơ sở × HS 2.34)</span>
+                <span class="font-bold text-slate-900 whitespace-nowrap" id="valBasePay">5.475.600 đ</span>
+              </div>
+
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-slate-600" id="labelPosPay">Phụ cấp chức vụ (HS 0)</span>
+                <span class="font-bold text-slate-900 whitespace-nowrap" id="valPosPay">0 đ</span>
+              </div>
+
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-slate-600" id="labelSeniority">Phụ cấp thâm niên (1%)</span>
+                <span class="font-bold text-slate-900 whitespace-nowrap" id="valSeniority">54.756 đ</span>
+              </div>
+
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-slate-600" id="labelPreferential">Phụ cấp ưu đãi (45%)</span>
+                <span class="font-bold text-slate-900 whitespace-nowrap" id="valPreferential">2.464.020 đ</span>
+              </div>
+
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-slate-600">Phụ cấp đặc thù & Thêm/bán trú</span>
+                <span class="font-bold text-slate-900 whitespace-nowrap" id="valSpecialExtra">0 đ</span>
+              </div>
+            </div>
+          </div>
+
+          <hr class="my-4 border-slate-100" />
+
+          <!-- Nhóm 2: Các khoản khấu trừ -->
+          <div class="space-y-3">
+            <div class="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-rose-600">
+              <span class="w-5 h-5 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center text-[11px]">2</span>
+              Các khoản khấu trừ
+            </div>
+
+            <div class="space-y-2.5 text-sm">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-slate-600">Bảo hiểm bắt buộc (10,5%)</span>
+                <span class="font-bold text-rose-600 whitespace-nowrap" id="valInsurance">-580.687 đ</span>
+              </div>
+
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-slate-600">Thuế TNCN</span>
+                <span class="font-bold text-rose-600 whitespace-nowrap" id="valTax">-0 đ</span>
+              </div>
+            </div>
+
+            <div class="bg-slate-50 rounded-xl p-3 text-xs text-slate-500 leading-relaxed border border-slate-100">
+              Giảm trừ gia cảnh: <strong class="text-slate-700">15.500.000 đ</strong> (bản thân) + <strong class="text-slate-700">6.200.000 đ</strong>/người phụ thuộc (theo dự thảo mới).
+            </div>
+          </div>
+
+          <!-- Dòng tổng cuối bảng -->
+          <div class="mt-5 pt-4 border-t-2 border-slate-100 flex items-center justify-between gap-2">
+            <span class="text-sm sm:text-base font-extrabold text-slate-800">Lương thực lĩnh dự kiến</span>
+            <span id="netTotalBottomDisplay" class="text-xl sm:text-2xl font-extrabold text-emerald-700 whitespace-nowrap">
+              7.413.689 đ
+            </span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- PHẦN CUỐI TRANG (FOOTER) -->
+  <footer class="mt-auto border-t border-slate-200 bg-white py-6">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-1.5">
+      <p class="text-xs sm:text-sm italic text-slate-500">
+        Công cụ mang tính chất tham khảo dựa trên DỰ THẢO chính sách tiền lương mới.
+      </p>
+      <p class="text-sm sm:text-base font-extrabold text-slate-900 tracking-wide pt-1">
+        Trần Khương Duy — <span class="text-blue-800">Trường Tiểu học An Nhơn Đông</span>
+      </p>
+    </div>
+  </footer>
+
+  <!-- JAVASCRIPT LOGIC -->
+  <script>
+    // ==========================================
+    // 1. DỮ LIỆU THANG BẢNG LƯƠNG & GỢI Ý ƯU ĐÃI
+    // ==========================================
+    const SALARY_SCALES = {
+      A0: [2.10, 2.41, 2.72, 3.03, 3.34, 3.65, 3.96, 4.27, 4.58, 4.89],
+      A1: [2.34, 2.67, 3.00, 3.33, 3.66, 3.99, 4.32, 4.65, 4.98],
+      A2_2: [4.00, 4.34, 4.68, 5.02, 5.36, 5.70, 6.04, 6.38],
+      A2_1: [4.40, 4.74, 5.08, 5.42, 5.76, 6.10, 6.44, 6.78],
+    };
+
+    // Gợi ý phụ cấp ưu đãi mới: Tiểu học & Mầm non 45%, THCS & THPT 40%
+    const LEVEL_PREF_SUGGESTION = {
+      mamnon: 45,
+      tieuhoc: 45,
+      thcs: 40,
+      thpt: 40,
+    };
+
+    let currentLevel = 'tieuhoc';
+    let currentRank = 'III';
+    let currentBaseSalary = 2340000;
+
+    function formatVND(amount) {
+      const rounded = Math.round(amount);
+      return rounded.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' đ';
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toastMessage');
+      toastMsg.textContent = msg;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 2500);
+    }
+
+    // ==========================================
+    // 2. XỬ LÝ LOGO MẶC ĐỊNH & TẢI ẢNH TỪ MÁY
+    // ==========================================
+    function handleLogoError() {
+      const img = document.getElementById('schoolLogo');
+      const svg = document.getElementById('fallbackSvgLogo');
+      img.classList.add('hidden');
+      svg.classList.remove('hidden');
+    }
+
+    function resetDefaultLogo() {
+      const img = document.getElementById('schoolLogo');
+      const svg = document.getElementById('fallbackSvgLogo');
+      const btnReset = document.getElementById('btnResetLogo');
+
+      try {
+        localStorage.removeItem('customSchoolLogo_AND');
+      } catch (e) {}
+
+      img.src = 'LOGO Xóa nền.jpg';
+      img.classList.remove('hidden');
+      svg.classList.add('hidden');
+      btnReset.classList.add('hidden');
+      showToast('Đã khôi phục logo mặc định!');
+    }
+
+    function initLogoHandlers() {
+      const logoContainer = document.getElementById('logoContainer');
+      const logoUpload = document.getElementById('logoUpload');
+      const img = document.getElementById('schoolLogo');
+      const svg = document.getElementById('fallbackSvgLogo');
+      const btnReset = document.getElementById('btnResetLogo');
+
+      try {
+        const savedLogo = localStorage.getItem('customSchoolLogo_AND');
+        if (savedLogo) {
+          img.src = savedLogo;
+          img.classList.remove('hidden');
+          svg.classList.add('hidden');
+          btnReset.classList.remove('hidden');
+        }
+      } catch (e) {}
+
+      logoContainer.addEventListener('click', () => {
+        logoUpload.click();
+      });
+
+      logoUpload.addEventListener('change', (event) => {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const dataUrl = e.target.result;
+          img.src = dataUrl;
+          img.classList.remove('hidden');
+          svg.classList.add('hidden');
+          btnReset.classList.remove('hidden');
+          try {
+            localStorage.setItem('customSchoolLogo_AND', dataUrl);
+          } catch (err) {}
+          showToast('Đã cập nhật logo trường thành công!');
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // ==========================================
+    // 3. XỬ LÝ CÁC NÚT CHỌN & INPUT ĐẦU VÀO
+    // ==========================================
+    function selectBaseSalary(amount) {
+      currentBaseSalary = amount;
+      document.getElementById('customBaseSalary').value = amount;
+      updateBaseCardUI(amount);
+      calculateSalary();
+    }
+
+    function onCustomBaseInput(val) {
+      const num = Math.max(0, Number(val) || 0);
+      currentBaseSalary = num;
+      updateBaseCardUI(num);
+      calculateSalary();
+    }
+
+    function updateBaseCardUI(amount) {
+      const btn2340 = document.getElementById('btnBase2340');
+      const btn2530 = document.getElementById('btnBase2530');
+
+      const setCardState = (btn, active) => {
+        const title = btn.querySelector('span.text-lg');
+        const outerDot = btn.querySelector('span.w-4');
+        const innerDot = btn.querySelector('span.w-2');
+        if (active) {
+          btn.className = 'base-card text-left p-4 rounded-xl border-2 border-blue-600 bg-blue-50/60 transition-all';
+          title.className = 'text-lg font-extrabold text-blue-700';
+          outerDot.className = 'w-4 h-4 rounded-full border-2 border-blue-600 flex items-center justify-center';
+          innerDot.className = 'w-2 h-2 rounded-full bg-blue-600 opacity-100';
+        } else {
+          btn.className = 'base-card text-left p-4 rounded-xl border-2 border-slate-200 bg-slate-50/50 hover:border-slate-300 transition-all';
+          title.className = 'text-lg font-extrabold text-slate-900';
+          outerDot.className = 'w-4 h-4 rounded-full border-2 border-slate-300 flex items-center justify-center';
+          innerDot.className = 'w-2 h-2 rounded-full bg-blue-600 opacity-0';
+        }
+      };
+
+      setCardState(btn2340, amount === 2340000);
+      setCardState(btn2530, amount === 2530000);
+    }
+
+    function getScaleArray(level, rank) {
+      if (level === 'mamnon') {
+        if (rank === 'III') return SALARY_SCALES.A0;
+        if (rank === 'II') return SALARY_SCALES.A1;
+        return SALARY_SCALES.A2_2;
+      } else {
+        if (rank === 'III') return SALARY_SCALES.A1;
+        if (rank === 'II') return SALARY_SCALES.A2_2;
+        return SALARY_SCALES.A2_1;
+      }
+    }
+
+    function populateSteps(preserveIndex = false) {
+      const stepSelect = document.getElementById('salaryStep');
+      const prevIdx = stepSelect.selectedIndex >= 0 ? stepSelect.selectedIndex : 0;
+      const scale = getScaleArray(currentLevel, currentRank);
+
+      stepSelect.innerHTML = '';
+      scale.forEach((coeff, idx) => {
+        const opt = document.createElement('option');
+        opt.value = coeff.toFixed(2);
+        opt.textContent = `Bậc ${idx + 1} — Hệ số ${coeff.toFixed(2)}`;
+        stepSelect.appendChild(opt);
+      });
+
+      if (preserveIndex && prevIdx < scale.length) {
+        stepSelect.selectedIndex = prevIdx;
+      } else {
+        stepSelect.selectedIndex = 0;
+      }
+    }
+
+    function selectLevel(level) {
+      currentLevel = level;
+      document.querySelectorAll('.level-btn').forEach((btn) => {
+        if (btn.dataset.level === level) {
+          btn.className = 'level-btn py-2.5 px-3 text-xs sm:text-sm font-bold rounded-xl border-2 border-blue-600 bg-blue-600 text-white shadow-sm transition-all';
+        } else {
+          btn.className = 'level-btn py-2.5 px-3 text-xs sm:text-sm font-bold rounded-xl border border-slate-200 bg-slate-50 text-slate-600 hover:border-blue-300 transition-all';
+        }
+      });
+
+      // Tự động cập nhật phụ cấp ưu đãi theo gợi ý cấp học
+      const suggestedPref = LEVEL_PREF_SUGGESTION[level] ?? 40;
+      updatePreferential(suggestedPref, false);
+
+      populateSteps(false);
+      calculateSalary();
+    }
+
+    function selectRank(rank) {
+      currentRank = rank;
+      document.querySelectorAll('.rank-btn').forEach((btn) => {
+        if (btn.dataset.rank === rank) {
+          btn.className = 'rank-btn py-2 text-xs sm:text-sm font-bold rounded-lg transition-all bg-white text-blue-700 shadow-sm';
+        } else {
+          btn.className = 'rank-btn py-2 text-xs sm:text-sm font-bold rounded-lg transition-all text-slate-600 hover:text-slate-900';
+        }
+      });
+      populateSteps(false);
+      calculateSalary();
+    }
+
+    function updateSeniority(val) {
+      const clamped = Math.min(45, Math.max(0, Number(val) || 0));
+      document.getElementById('senioritySlider').value = clamped;
+      document.getElementById('seniorityInput').value = clamped;
+      calculateSalary();
+    }
+
+    function updatePreferential(val, triggerCalc = true) {
+      const numVal = Math.min(100, Math.max(0, Number(val) || 0));
+      document.getElementById('preferentialInput').value = numVal;
+      const suggestedForLevel = LEVEL_PREF_SUGGESTION[currentLevel];
+
+      document.querySelectorAll('.pref-btn').forEach((btn) => {
+        const btnVal = Number(btn.dataset.val);
+        if (btnVal === numVal) {
+          btn.className = 'pref-btn px-3 py-1.5 text-xs font-bold rounded-lg border border-blue-600 bg-blue-600 text-white shadow-sm transition';
+        } else if (btnVal === suggestedForLevel) {
+          btn.className = 'pref-btn px-3 py-1.5 text-xs font-bold rounded-lg border-2 border-amber-400 bg-amber-50 text-amber-800 hover:border-blue-400 transition';
+        } else {
+          btn.className = 'pref-btn px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-blue-400 hover:text-blue-600 transition';
+        }
+      });
+
+      if (triggerCalc) calculateSalary();
+    }
+
+    function setPositionCoeff(val) {
+      document.getElementById('positionCoeff').value = val;
+      updatePosBtnUI(val);
+      calculateSalary();
+    }
+
+    function onPositionInput() {
+      const val = parseFloat(document.getElementById('positionCoeff').value) || 0;
+      updatePosBtnUI(val);
+      calculateSalary();
+    }
+
+    function updatePosBtnUI(val) {
+      document.querySelectorAll('.pos-btn').forEach((btn) => {
+        if (parseFloat(btn.dataset.pos) === val) {
+          btn.className = 'pos-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-blue-600 bg-blue-50 text-blue-700 transition';
+        } else {
+          btn.className = 'pos-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-blue-400 transition';
+        }
+      });
+    }
+
+    // ==========================================
+    // 4. TÍNH THUẾ TNCN LŨY TIẾN TỪNG PHẦN
+    // ==========================================
+    function calculateProgressiveTax(taxableIncome) {
+      if (taxableIncome <= 0) return 0;
+      const brackets = [
+        { limit: 5000000, rate: 0.05 },
+        { limit: 10000000, rate: 0.10 },
+        { limit: 18000000, rate: 0.15 },
+        { limit: 32000000, rate: 0.20 },
+        { limit: 52000000, rate: 0.25 },
+        { limit: 80000000, rate: 0.30 },
+        { limit: Infinity, rate: 0.35 },
+      ];
+
+      let tax = 0;
+      let prevLimit = 0;
+
+      for (const b of brackets) {
+        if (taxableIncome > prevLimit) {
+          const taxableAtBracket = Math.min(taxableIncome, b.limit) - prevLimit;
+          tax += taxableAtBracket * b.rate;
+          prevLimit = b.limit;
+        } else {
+          break;
+        }
+      }
+      return Math.round(tax);
+    }
+
+    // ==========================================
+    // 5. HÀM TÍNH LƯƠNG CHÍNH (REALTIME)
+    // ==========================================
+    function calculateSalary() {
+      const baseSalary = Math.max(0, Number(currentBaseSalary) || 0);
+      const stepSelect = document.getElementById('salaryStep');
+      const coeff = parseFloat(stepSelect.value) || 2.34;
+      const stepIndex = stepSelect.selectedIndex + 1;
+
+      const seniorityPct = Math.max(0, Number(document.getElementById('seniorityInput').value) || 0);
+      const prefPct = Math.max(0, Number(document.getElementById('preferentialInput').value) || 0);
+      const specialRate = parseFloat(document.getElementById('specialFactor').value) || 0;
+
+      const extraMillions = Math.max(0, parseFloat(document.getElementById('extraIncome').value) || 0);
+      const posCoeff = Math.max(0, parseFloat(document.getElementById('positionCoeff').value) || 0);
+      const dependents = Math.max(0, parseInt(document.getElementById('dependents').value, 10) || 0);
+
+      // Các khoản thu nhập
+      const basePay = Math.round(baseSalary * coeff);
+      const posPay = Math.round(baseSalary * posCoeff);
+      const seniorityPay = Math.round((basePay + posPay) * (seniorityPct / 100));
+      const prefPay = Math.round((basePay + posPay) * (prefPct / 100));
+      const specialPay = Math.round(basePay * specialRate);
+      const extraPay = Math.round(extraMillions * 1000000);
+      const specialAndExtra = specialPay + extraPay;
+
+      const totalAllowance = posPay + seniorityPay + prefPay + specialAndExtra;
+      const grossTotal = basePay + totalAllowance;
+
+      // Các khoản khấu trừ
+      const insurance = Math.round((basePay + posPay + seniorityPay) * 0.105);
+      const familyDeduction = 15500000 + dependents * 6200000;
+      const taxableIncome = Math.max(0, grossTotal - insurance - familyDeduction);
+      const personalTax = calculateProgressiveTax(taxableIncome);
+      const totalDeduction = insurance + personalTax;
+
+      const netTotal = Math.max(0, grossTotal - totalDeduction);
+
+      // Cập nhật số liệu giao diện
+      document.getElementById('badgeCoeff').textContent = `Bậc ${stepIndex} — HS ${coeff.toFixed(2)}`;
+      document.getElementById('grossTotalDisplay').textContent = formatVND(grossTotal);
+      document.getElementById('netTotalTopDisplay').textContent = formatVND(netTotal);
+      document.getElementById('netTotalBottomDisplay').textContent = formatVND(netTotal);
+
+      document.getElementById('labelBasePay').textContent = `Lương gốc (Lương cơ sở × HS ${coeff.toFixed(2)})`;
+      document.getElementById('valBasePay').textContent = formatVND(basePay);
+
+      document.getElementById('labelPosPay').textContent = `Phụ cấp chức vụ (HS ${posCoeff})`;
+      document.getElementById('valPosPay').textContent = formatVND(posPay);
+
+      document.getElementById('labelSeniority').textContent = `Phụ cấp thâm niên (${seniorityPct}%)`;
+      document.getElementById('valSeniority').textContent = formatVND(seniorityPay);
+
+      document.getElementById('labelPreferential').textContent = `Phụ cấp ưu đãi (${prefPct}%)`;
+      document.getElementById('valPreferential').textContent = formatVND(prefPay);
+
+      document.getElementById('valSpecialExtra').textContent = formatVND(specialAndExtra);
+      document.getElementById('valInsurance').textContent = `-${formatVND(insurance)}`;
+      document.getElementById('valTax').textContent = `-${formatVND(personalTax)}`;
+
+      // Cập nhật thanh biểu đồ tỷ lệ
+      const totalForChart = basePay + totalAllowance + totalDeduction;
+      if (totalForChart > 0) {
+        const pctBase = Math.round((basePay / totalForChart) * 100);
+        const pctDed = Math.round((totalDeduction / totalForChart) * 100);
+        const pctAllow = Math.max(0, 100 - pctBase - pctDed);
+
+        document.getElementById('barBase').style.width = `${pctBase}%`;
+        document.getElementById('barAllowance').style.width = `${pctAllow}%`;
+        document.getElementById('barDeduction').style.width = `${pctDed}%`;
+
+        document.getElementById('pctBase').textContent = `${pctBase}%`;
+        document.getElementById('pctAllowance').textContent = `${pctAllow}%`;
+        document.getElementById('pctDeduction').textContent = `${pctDed}%`;
+      }
+    }
+
+    // Đặt lại mặc định
+    function resetDefaults() {
+      selectBaseSalary(2340000);
+      selectLevel('tieuhoc');
+      selectRank('III');
+      document.getElementById('salaryStep').selectedIndex = 0;
+      document.getElementById('specialFactor').value = '0';
+      updateSeniority(1);
+      updatePreferential(45, false);
+      setPositionCoeff(0);
+      document.getElementById('extraIncome').value = '0';
+      document.getElementById('dependents').value = '0';
+      calculateSalary();
+      showToast('Đã đặt lại thông số mặc định!');
+    }
+
+    // Khởi tạo khi tải trang
+    window.addEventListener('DOMContentLoaded', () => {
+      initLogoHandlers();
+      populateSteps(false);
+      updatePreferential(45, false);
+      calculateSalary();
+    });
+  </script>
+</body>
+</html>
